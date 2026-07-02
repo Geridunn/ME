@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Playbook Generator — Geri Dunn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a18; line-height: 1.6; }
+  
+  header { background: #1a1a18; color: #f5f4f0; padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+  header p { font-size: 13px; color: #888; margin-top: 4px; }
+  .header-badge { background: #2d5a3d; color: #a8d5b5; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .pg-section { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .pg-section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .pg-section-title::after { content: ''; flex: 1; height: 1px; background: #e8e6e0; }
+  .pg-subtitle { font-size: 12px; color: #999; margin: -6px 0 14px; }
+
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .pg-field { display: flex; flex-direction: column; gap: 5px; }
+  .pg-field label { font-size: 12px; color: #666; font-weight: 500; }
+  .pg-field input, .pg-field textarea, .pg-field select {
+    width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px;
+    font-size: 13px; font-family: inherit; color: #1a1a18; background: #fafaf8;
+    transition: border-color 0.15s;
+  }
+  .pg-field input:focus, .pg-field textarea:focus, .pg-field select:focus {
+    outline: none; border-color: #2d5a3d; background: #fff;
+  }
+  .pg-field textarea { min-height: 80px; resize: vertical; }
+
+  .row-wrap { margin-bottom: 8px; }
+  .team-row, .event-row, .expo-row, .suite-row, .ship-row {
+    display: grid; gap: 8px; align-items: end; margin-bottom: 8px;
+  }
+  .team-row { grid-template-columns: 1.2fr 1fr 1fr 1.2fr 34px; }
+  .event-row { grid-template-columns: 1fr 1fr 1fr 1fr 34px; }
+  .expo-row { grid-template-columns: 1fr 1fr 1fr 34px; }
+  .suite-row { grid-template-columns: 1.2fr 1fr 1fr 1.5fr 34px; }
+  .ship-row { grid-template-columns: 0.8fr 1fr 1fr 1fr 34px; }
+  .row-label { font-size: 11px; color: #999; margin-bottom: 3px; display: block; font-weight: 500; }
+
+  .remove-btn {
+    width: 34px; height: 34px; background: none; border: 1px solid #e0ddd8;
+    border-radius: 6px; cursor: pointer; color: #bbb; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .remove-btn:hover { border-color: #e05555; color: #e05555; }
+
+  .add-btn {
+    width: 100%; padding: 8px; background: none; border: 1.5px dashed #d0cec8;
+    border-radius: 6px; cursor: pointer; color: #999; font-size: 12px;
+    font-family: inherit; margin-top: 4px; transition: border-color 0.15s, color 0.15s;
+  }
+  .add-btn:hover { border-color: #2d5a3d; color: #2d5a3d; }
+
+  .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+  .check-item {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; color: #444;
+    cursor: pointer; padding: 7px 10px; border: 1px solid #e8e6e0; border-radius: 6px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .check-item:hover { border-color: #2d5a3d; }
+  .check-item.checked { border-color: #2d5a3d; background: #f0f7f2; color: #2d5a3d; }
+  .check-item input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; accent-color: #2d5a3d; }
+
+  .icapture-box { background: #fafaf8; border: 1px solid #e8e6e0; border-radius: 8px; padding: 1rem; margin-top: 12px; }
+  .icapture-box p { font-size: 12px; color: #888; margin-bottom: 8px; font-weight: 500; }
+  .code-block {
+    background: #1a1a18; color: #a8d5b5; border-radius: 6px; padding: 8px 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  .code-block span { flex: 1; }
+  .code-copy { background: none; border: none; cursor: pointer; color: #666; font-size: 12px; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+  .code-copy:hover { color: #a8d5b5; }
+
+  .generate-btn {
+    width: 100%; padding: 14px; background: #1a1a18; color: #f5f4f0;
+    border: none; border-radius: 8px; font-size: 15px; font-weight: 500;
+    font-family: inherit; cursor: pointer; margin-top: 1.5rem; letter-spacing: -0.01em;
+    transition: background 0.15s;
+  }
+  .generate-btn:hover { background: #2d5a3d; }
+
+  .output-wrap { display: none; margin-top: 1.5rem; }
+  .output-wrap.visible { display: block; }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .output-title { font-size: 14px; font-weight: 500; color: #1a1a18; }
+  .copy-btn {
+    background: none; border: 1px solid #ddd; border-radius: 6px; padding: 6px 14px;
+    font-size: 12px; cursor: pointer; color: #666; font-family: inherit;
+    display: flex; align-items: center; gap: 6px; transition: border-color 0.15s, color 0.15s;
+  }
+  .copy-btn:hover { border-color: #2d5a3d; color: #2d5a3d; }
+  .playbook-output {
+    background: #1a1a18; color: #e8e6e0; border-radius: 10px; padding: 1.5rem;
+    font-size: 13px; line-height: 1.9; white-space: pre-wrap;
+    font-family: 'SF Mono', 'Fira Code', monospace; max-height: 640px; overflow-y: auto;
+  }
+  .playbook-output::-webkit-scrollbar { width: 6px; }
+  .playbook-output::-webkit-scrollbar-track { background: #2a2a28; border-radius: 3px; }
+  .playbook-output::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: #bbb; border-top: 1px solid #e8e6e0; background: #fff; }
+
+  @media (max-width: 640px) {
+    .team-row { grid-template-columns: 1fr 1fr; }
+    .team-row > *:nth-child(n+3) { display: none; }
+    .event-row, .suite-row, .ship-row { grid-template-columns: 1fr 1fr; }
+    header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Event Playbook Generator</h1>
+    <p>Built by Geri Dunn — Senior Event Marketing Manager</p>
+  </div>
+  <span class="header-badge">AI Workflow Tool</span>
+</header>
+
+<div class="container">
+
+  <div class="pg-section">
+    <p class="pg-section-title">Event basics</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Event name</label><input type="text" id="eventName" placeholder="SIR Annual Scientific Meeting 2026"></div>
+      <div class="pg-field"><label>Booth number</label><input type="text" id="boothNum" placeholder="#728"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Dates</label><input type="text" id="eventDates" placeholder="April 7–10, 2026"></div>
+      <div class="pg-field"><label>City / venue</label><input type="text" id="venue" placeholder="Metro Toronto Convention Centre"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Venue address</label><input type="text" id="venueAddr" placeholder="222 Bremner Blvd, Toronto ON"></div>
+      <div class="pg-field"><label>Venue phone</label><input type="text" id="venuePhone" placeholder="416.585.8000"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Airport to venue</label><input type="text" id="driveTime" placeholder="25 min from YYZ"></div>
+      <div class="pg-field"><label>Company mission / tagline</label><input type="text" id="mission" placeholder="Advancing vascular and interventional care..."></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Team travel & hotel</p>
+    <div id="teamRows"></div>
+    <button class="add-btn" onclick="addTeamRow()">+ Add team member</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Expo hall hours</p>
+    <div id="expoRows"></div>
+    <button class="add-btn" onclick="addExpoRow()">+ Add day</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Booth inventory checklist</p>
+    <p class="pg-subtitle">Check everything confirmed / ordered for this event</p>
+    <div class="checklist-grid" id="boothChecklist"></div>
+    <div class="pg-field" style="margin-top:12px">
+      <label>Other booth items</label>
+      <input type="text" id="boothOther" placeholder="Custom items, special orders...">
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Shipping & freight</p>
+    <div id="shipRows"></div>
+    <button class="add-btn" onclick="addShipRow()">+ Add shipment</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">iCapture — lead capture</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Event / campaign name in iCapture</label><input type="text" id="icapEvent" placeholder="SIR 2026 — Toronto"></div>
+      <div class="pg-field"><label>iCapture login email</label><input type="text" id="icapEmail" placeholder="geri.dunn@company.com"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Test scan contact / date</label><input type="text" id="icapTest" placeholder="Test with JG @ 4/7 9am"></div>
+      <div class="pg-field"><label>CRM sync / export destination</label><input type="text" id="icapCRM" placeholder="Salesforce — Marketing Events campaign"></div>
+    </div>
+    <div class="icapture-box">
+      <p>Install instructions — share with team before the event</p>
+      <div class="code-block"><span>iOS: App Store → search "iCapture" → install → log in with company email</span><button class="code-copy" onclick="copyCode(this,'iOS: App Store → search iCapture → install → log in with company email')">copy</button></div>
+      <div class="code-block"><span>Android: Play Store → search "iCapture" → install → log in with company email</span><button class="code-copy" onclick="copyCode(this,'Android: Play Store → search iCapture → install → log in with company email')">copy</button></div>
+      <div class="code-block"><span>After install: select event → test scan a badge → confirm lead appears in dashboard</span><button class="code-copy" onclick="copyCode(this,'After install: select event → test scan a badge → confirm lead appears in dashboard')">copy</button></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Whisper suite meetings</p>
+    <p class="pg-subtitle">Private KOL meetings, 1:1 physician sessions, executive briefings</p>
+    <div id="suiteRows"></div>
+    <button class="add-btn" onclick="addSuiteRow()">+ Add whisper suite meeting</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Booth interactive sessions</p>
+    <p class="pg-subtitle">In-booth presentations, sim labs, product demos, hands-on sessions</p>
+    <div id="boothSessionRows"></div>
+    <button class="add-btn" onclick="addBoothSessionRow()">+ Add booth session</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Networking dinners</p>
+    <p class="pg-subtitle">KOL dinners, team dinners, client dinners</p>
+    <div id="dinnerRows"></div>
+    <button class="add-btn" onclick="addEventRow('dinnerRows','dinner')">+ Add dinner</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Luncheons & symposia</p>
+    <p class="pg-subtitle">Lunch symposia, educational luncheons, satellite sessions</p>
+    <div id="lunchRows"></div>
+    <button class="add-btn" onclick="addEventRow('lunchRows','lunch')">+ Add luncheon</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Sponsorships</p>
+    <p class="pg-subtitle">Conference sponsorships, session sponsorships, society memberships</p>
+    <div id="sponsorRows"></div>
+    <button class="add-btn" onclick="addSponsorRow()">+ Add sponsorship</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Floor map</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Competitors / vendors of interest (one per line, include booth #)</label><textarea id="competitors" placeholder="Competitor A - #400&#10;Competitor B - #430"></textarea></div>
+      <div class="pg-field"><label>Clients / partners nearby (one per line, include booth #)</label><textarea id="clients" placeholder="Partner A - #507&#10;Client B - #407"></textarea></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Swag & notes</p>
+    <div class="pg-field"><label>Swag / giveaways</label><textarea id="swag" placeholder="Branded tumblers (qty 200), tote bags (qty 150)..."></textarea></div>
+    <div class="pg-field" style="margin-top:10px"><label>Notes & compliance reminders</label><textarea id="notes" placeholder="All HCP meals must be submitted via Sunshine Act reporting within 30 days..."></textarea></div>
+  </div>
+
+  <button class="generate-btn" onclick="generatePlaybook()">Generate playbook →</button>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-header">
+      <span class="output-title">Your playbook</span>
+      <button class="copy-btn" onclick="copyPlaybook()">Copy playbook</button>
+    </div>
+    <div class="playbook-output" id="playbookOutput"></div>
+  </div>
+
+</div>
+
+<footer>Event Playbook Generator · Built by Geri Dunn · Senior Event Marketing Manager</footer>
+
+<script>
+const boothItems = [
+  'Carpet','Chairs','Stools','Tablecloth','Booth backdrop','Pull-up banner',
+  'Counter / kiosk','Monitor / TV','Electricity / power','Extension cords / surge protector',
+  'Literature rack','Shelving','Lighting','Wi-Fi / internet order','Waste basket',
+  'Booth number sign','Lead retrieval device','iPad / tablet stand','Sim lab equipment',
+  'Locked storage','Cleaning supplies','First aid kit','Step stool / ladder'
+];
+
+function buildChecklist() {
+  const grid = document.getElementById('boothChecklist');
+  boothItems.forEach(item => {
+    const label = document.createElement('label');
+    label.className = 'check-item';
+    label.innerHTML = `<input type="checkbox" data-booth="${item}"> ${item}`;
+    label.querySelector('input').addEventListener('change', function() {
+      label.classList.toggle('checked', this.checked);
+    });
+    grid.appendChild(label);
+  });
+}
+
+function addTeamRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'team-row';
+  row.innerHTML = `
+    <div><label class="row-label">Name</label><input type="text" placeholder="Geri" data-field="name" data-id="${id}"></div>
+    <div><label class="row-label">Hotel / conf #</label><input type="text" placeholder="Marriott #12345" data-field="hotel" data-id="${id}"></div>
+    <div><label class="row-label">Registration #</label><input type="text" placeholder="NGNCBPQ24HB" data-field="conf" data-id="${id}"></div>
+    <div><label class="row-label">Flight details</label><input type="text" placeholder="AA #Q123 4/7 DFW 7:05am" data-field="flight" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.team-row').remove()">×</button>
+  `;
+  document.getElementById('teamRows').appendChild(row);
+}
+
+function addExpoRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'expo-row';
+  row.innerHTML = `
+    <div><label class="row-label">Day / date</label><input type="text" placeholder="Mon 4/7" data-exfield="day" data-id="${id}"></div>
+    <div><label class="row-label">Hours</label><input type="text" placeholder="5–6:30pm" data-exfield="hours" data-id="${id}"></div>
+    <div><label class="row-label">Note (optional)</label><input type="text" placeholder="Setup, teardown..." data-exfield="note" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.expo-row').remove()">×</button>
+  `;
+  document.getElementById('expoRows').appendChild(row);
+}
+
+function addShipRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'ship-row';
+  row.innerHTML = `
+    <div><label class="row-label">Carrier</label>
+      <select data-shfield="carrier" data-id="${id}">
+        <option value="">Select...</option>
+        <option value="UPS">UPS</option>
+        <option value="FedEx">FedEx</option>
+        <option value="GES / Freeman">GES / Freeman</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div><label class="row-label">Tracking #</label><input type="text" placeholder="1Z999AA10123456784" data-shfield="tracking" data-id="${id}"></div>
+    <div><label class="row-label">Contents</label><input type="text" placeholder="Booth graphics, collateral" data-shfield="contents" data-id="${id}"></div>
+    <div><label class="row-label">Expected delivery / notes</label><input type="text" placeholder="Arrive by 4/6, advance warehouse" data-shfield="notes" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.ship-row').remove()">×</button>
+  `;
+  document.getElementById('shipRows').appendChild(row);
+}
+
+function addSuiteRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'suite-row';
+  row.innerHTML = `
+    <div><label class="row-label">Physician / attendee</label><input type="text" placeholder="Dr. Jane Smith" data-sufield="name" data-id="${id}"></div>
+    <div><label class="row-label">Date & time</label><input type="text" placeholder="Mon 4/7 @ 2pm" data-sufield="datetime" data-id="${id}"></div>
+    <div><label class="row-label">Host / rep</label><input type="text" placeholder="Geri + Sales Rep" data-sufield="host" data-id="${id}"></div>
+    <div><label class="row-label">Agenda / focus</label><input type="text" placeholder="VTE product discussion" data-sufield="agenda" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.suite-row').remove()">×</button>
+  `;
+  document.getElementById('suiteRows').appendChild(row);
+}
+
+function addBoothSessionRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'suite-row';
+  row.innerHTML = `
+    <div><label class="row-label">Session name</label><input type="text" placeholder="VTE Sim Lab" data-bfield="name" data-id="${id}"></div>
+    <div><label class="row-label">Date & time</label><input type="text" placeholder="Tues 4/8 @ 11am" data-bfield="datetime" data-id="${id}"></div>
+    <div><label class="row-label">Format</label><input type="text" placeholder="Hands-on / Demo / Presentation" data-bfield="format" data-id="${id}"></div>
+    <div><label class="row-label">Presenter / notes</label><input type="text" placeholder="Dr. Jones — confirm AV 24hrs prior" data-bfield="notes" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.suite-row').remove()">×</button>
+  `;
+  document.getElementById('boothSessionRows').appendChild(row);
+}
+
+function addEventRow(containerId, type) {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  const label1 = type==='dinner' ? 'Dinner name / host' : 'Luncheon / session name';
+  const ph1 = type==='dinner' ? 'KOL Dinner — Dr. Smith' : 'VTE Lunch Symposium';
+  row.innerHTML = `
+    <div><label class="row-label">${label1}</label><input type="text" placeholder="${ph1}" data-evfield="name" data-evtype="${type}" data-id="${id}"></div>
+    <div><label class="row-label">Date & time</label><input type="text" placeholder="Mon 4/7 @ 7pm" data-evfield="datetime" data-evtype="${type}" data-id="${id}"></div>
+    <div><label class="row-label">Venue / location</label><input type="text" placeholder="Catch Restaurant" data-evfield="location" data-evtype="${type}" data-id="${id}"></div>
+    <div><label class="row-label">Attendees / notes</label><input type="text" placeholder="8 physicians, confirm 48hrs prior" data-evfield="notes" data-evtype="${type}" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.event-row').remove()">×</button>
+  `;
+  document.getElementById(containerId).appendChild(row);
+}
+
+function addSponsorRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  row.innerHTML = `
+    <div><label class="row-label">Sponsorship name</label><input type="text" placeholder="Gold Lanyard Sponsor" data-spfield="name" data-id="${id}"></div>
+    <div><label class="row-label">Level / cost</label><input type="text" placeholder="Gold / $25,000" data-spfield="level" data-id="${id}"></div>
+    <div><label class="row-label">Deliverables</label><input type="text" placeholder="Logo on badge, 2 passes" data-spfield="deliverables" data-id="${id}"></div>
+    <div><label class="row-label">Deadline / contact</label><input type="text" placeholder="Due 2/1 — contact@society.org" data-spfield="deadline" data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.event-row').remove()">×</button>
+  `;
+  document.getElementById('sponsorRows').appendChild(row);
+}
+
+function getVal(id) { return (document.getElementById(id)||{}).value||''; }
+
+function copyCode(btn, text) {
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✓'; setTimeout(()=>{ btn.textContent='copy'; },1500);
+  });
+}
+
+function generatePlaybook() {
+  const name = getVal('eventName')||'Event';
+  const booth = getVal('boothNum');
+
+  let teamSection = '';
+  document.querySelectorAll('[data-field="name"]').forEach(el => {
+    const id = el.dataset.id;
+    const n = el.value; if (!n) return;
+    const h = (document.querySelector(`[data-field="hotel"][data-id="${id}"]`)||{}).value||'';
+    const c = (document.querySelector(`[data-field="conf"][data-id="${id}"]`)||{}).value||'';
+    const f = (document.querySelector(`[data-field="flight"][data-id="${id}"]`)||{}).value||'';
+    teamSection += `\n  ${n}\n    Registration: ${c||'—'}\n    Hotel: ${h||'—'}\n    Flight: ${f||'—'}\n`;
+  });
+
+  let expoSection = '';
+  document.querySelectorAll('[data-exfield="day"]').forEach(el => {
+    const id = el.dataset.id;
+    const d = el.value;
+    const h = (document.querySelector(`[data-exfield="hours"][data-id="${id}"]`)||{}).value||'';
+    const nt = (document.querySelector(`[data-exfield="note"][data-id="${id}"]`)||{}).value||'';
+    if (d||h) expoSection += `  ${d}${h?': '+h:''}${nt?' ('+nt+')':''}\n`;
+  });
+
+  const checked = [...document.querySelectorAll('[data-booth]:checked')].map(e=>e.dataset.booth);
+  const unchecked = [...document.querySelectorAll('[data-booth]:not(:checked)')].map(e=>e.dataset.booth);
+  const boothOther = getVal('boothOther');
+  let boothCheckSection = '';
+  if (checked.length) boothCheckSection += `  CONFIRMED:\n${checked.map(i=>'    ✓ '+i).join('\n')}\n`;
+  if (unchecked.length) boothCheckSection += `  NOT ORDERED / TBD:\n${unchecked.map(i=>'    ○ '+i).join('\n')}\n`;
+  if (boothOther) boothCheckSection += `  Other: ${boothOther}\n`;
+
+  let shipSection = '';
+  document.querySelectorAll('[data-shfield="carrier"]').forEach(el => {
+    const id = el.dataset.id;
+    const carrier = el.value; if (!carrier) return;
+    const tracking = (document.querySelector(`[data-shfield="tracking"][data-id="${id}"]`)||{}).value||'';
+    const contents = (document.querySelector(`[data-shfield="contents"][data-id="${id}"]`)||{}).value||'';
+    const notes = (document.querySelector(`[data-shfield="notes"][data-id="${id}"]`)||{}).value||'';
+    shipSection += `  • ${carrier} | Tracking: ${tracking||'—'}\n    Contents: ${contents||'—'}${notes?'\n    Notes: '+notes:''}\n`;
+  });
+
+  let suiteSection = '';
+  document.querySelectorAll('[data-sufield="name"]').forEach(el => {
+    const id = el.dataset.id;
+    const n = el.value; const dt = (document.querySelector(`[data-sufield="datetime"][data-id="${id}"]`)||{}).value||'';
+    const host = (document.querySelector(`[data-sufield="host"][data-id="${id}"]`)||{}).value||'';
+    const ag = (document.querySelector(`[data-sufield="agenda"][data-id="${id}"]`)||{}).value||'';
+    if (n||dt) suiteSection += `  • ${n||'TBD'}${dt?' | '+dt:''}${host?' | Host: '+host:''}${ag?'\n    Agenda: '+ag:''}\n`;
+  });
+
+  let boothSessionSection = '';
+  document.querySelectorAll('[data-bfield="name"]').forEach(el => {
+    const id = el.dataset.id;
+    const n = el.value; const dt = (document.querySelector(`[data-bfield="datetime"][data-id="${id}"]`)||{}).value||'';
+    const fmt = (document.querySelector(`[data-bfield="format"][data-id="${id}"]`)||{}).value||'';
+    const nt = (document.querySelector(`[data-bfield="notes"][data-id="${id}"]`)||{}).value||'';
+    if (n||dt) boothSessionSection += `  • ${n||'TBD'}${dt?' | '+dt:''}${fmt?' | '+fmt:''}${nt?'\n    Notes: '+nt:''}\n`;
+  });
+
+  const getEventRows = (type) => {
+    let out = '';
+    document.querySelectorAll(`[data-evfield="name"][data-evtype="${type}"]`).forEach(el => {
+      const id = el.dataset.id; const n = el.value;
+      const dt = (document.querySelector(`[data-evfield="datetime"][data-evtype="${type}"][data-id="${id}"]`)||{}).value||'';
+      const loc = (document.querySelector(`[data-evfield="location"][data-evtype="${type}"][data-id="${id}"]`)||{}).value||'';
+      const nt = (document.querySelector(`[data-evfield="notes"][data-evtype="${type}"][data-id="${id}"]`)||{}).value||'';
+      if (n||dt) out += `  • ${n}${dt?' | '+dt:''}${loc?' | '+loc:''}${nt?'\n    Notes: '+nt:''}\n`;
+    });
+    return out;
+  };
+
+  let sponsorSection = '';
+  document.querySelectorAll('[data-spfield="name"]').forEach(el => {
+    const id = el.dataset.id; const n = el.value; if (!n) return;
+    const lv = (document.querySelector(`[data-spfield="level"][data-id="${id}"]`)||{}).value||'';
+    const dl = (document.querySelector(`[data-spfield="deliverables"][data-id="${id}"]`)||{}).value||'';
+    const dd = (document.querySelector(`[data-spfield="deadline"][data-id="${id}"]`)||{}).value||'';
+    sponsorSection += `  • ${n}${lv?' | '+lv:''}${dl?'\n    Deliverables: '+dl:''}${dd?'\n    Deadline/contact: '+dd:''}\n`;
+  });
+
+  const playbook = `PLAYBOOK: ${name.toUpperCase()}${booth?' — BOOTH '+booth:''}
+${'='.repeat(60)}
+
+DATE, VENUE & LOCATION
+Dates:   ${getVal('eventDates')||'—'}
+Venue:   ${getVal('venue')||'—'}
+Address: ${getVal('venueAddr')||'—'}
+Phone:   ${getVal('venuePhone')||'—'}
+${getVal('driveTime')?'Airport to venue: '+getVal('driveTime'):''}
+${getVal('mission')?'\nOUR MISSION\n'+getVal('mission'):''}
+
+${'─'.repeat(60)}
+TEAM TRAVEL & HOTEL
+${'─'.repeat(60)}
+${teamSection||'  (No team members added)'}
+${'─'.repeat(60)}
+EXPO HALL HOURS
+${'─'.repeat(60)}
+${expoSection||'  (No hours added)'}
+${'─'.repeat(60)}
+BOOTH INVENTORY
+${'─'.repeat(60)}
+${boothCheckSection||'  (No items checked)'}
+${'─'.repeat(60)}
+SHIPPING & FREIGHT
+${'─'.repeat(60)}
+${shipSection||'  (No shipments added)'}
+${'─'.repeat(60)}
+ICAPTURE — LEAD CAPTURE
+${'─'.repeat(60)}
+  Campaign: ${getVal('icapEvent')||'—'}
+  Login:    ${getVal('icapEmail')||'—'}
+  Test scan: ${getVal('icapTest')||'—'}
+  CRM sync: ${getVal('icapCRM')||'—'}
+
+  Install instructions:
+    iOS: App Store → search "iCapture" → install → log in with company email
+    Android: Play Store → search "iCapture" → install → log in with company email
+    After install: select event → test scan → confirm lead appears in dashboard
+
+${'─'.repeat(60)}
+WHISPER SUITE MEETINGS
+${'─'.repeat(60)}
+${suiteSection||'  (None scheduled)'}
+${'─'.repeat(60)}
+BOOTH INTERACTIVE SESSIONS
+${'─'.repeat(60)}
+${boothSessionSection||'  (None scheduled)'}
+${'─'.repeat(60)}
+NETWORKING DINNERS
+${'─'.repeat(60)}
+${getEventRows('dinner')||'  (None scheduled)'}
+${'─'.repeat(60)}
+LUNCHEONS & SYMPOSIA
+${'─'.repeat(60)}
+${getEventRows('lunch')||'  (None scheduled)'}
+${'─'.repeat(60)}
+SPONSORSHIPS
+${'─'.repeat(60)}
+${sponsorSection||'  (None listed)'}
+${'─'.repeat(60)}
+FLOOR MAP
+${'─'.repeat(60)}
+Competitors / vendors of interest:
+${getVal('competitors')?getVal('competitors').split('\n').map(l=>'  '+l).join('\n'):'  (None listed)'}
+
+Clients / partners nearby:
+${getVal('clients')?getVal('clients').split('\n').map(l=>'  '+l).join('\n'):'  (None listed)'}
+
+${'─'.repeat(60)}
+SWAG
+${'─'.repeat(60)}
+${getVal('swag')||'  (None listed)'}
+
+${'─'.repeat(60)}
+NOTES & COMPLIANCE REMINDERS
+${'─'.repeat(60)}
+${getVal('notes')||'  (None)'}
+
+${'='.repeat(60)}
+Generated by Geri Dunn Event Playbook Builder
+`.replace(/\n{3,}/g,'\n\n').trim();
+
+  document.getElementById('playbookOutput').textContent = playbook;
+  const wrap = document.getElementById('outputWrap');
+  wrap.classList.add('visible');
+  wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function copyPlaybook() {
+  navigator.clipboard.writeText(document.getElementById('playbookOutput').textContent).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent='Copied ✓';
+    setTimeout(()=>{ btn.textContent='Copy playbook'; },2000);
+  });
+}
+
+buildChecklist();
+addTeamRow();
+addExpoRow(); addExpoRow(); addExpoRow();
+addShipRow();
+addSuiteRow();
+addBoothSessionRow();
+addEventRow('dinnerRows','dinner');
+addEventRow('lunchRows','lunch');
+addSponsorRow();
+</script>
+</body>
+</html>

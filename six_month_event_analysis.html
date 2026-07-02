@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6-Month Event Analysis — Geri Dunn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a18; line-height: 1.6; }
+  header { background: #1a1a18; color: #f5f4f0; padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; font-weight: 500; }
+  header p { font-size: 13px; color: #888; margin-top: 4px; }
+  .header-badge { background: #3d2d5a; color: #c4a8d5; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .divider-label { font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.1em; background: #1a1a18; padding: 6px 14px; border-radius: 20px; display: inline-block; margin: 1.5rem 0 1rem; }
+  .divider-label.purple { background: #3d2d5a; }
+  .pg-section { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .pg-section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .pg-section-title::after { content: ''; flex: 1; height: 1px; background: #e8e6e0; }
+  .pg-subtitle { font-size: 12px; color: #999; margin: -6px 0 14px; }
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .pg-field { display: flex; flex-direction: column; gap: 5px; }
+  .pg-field label { font-size: 12px; color: #666; font-weight: 500; }
+  .pg-field input, .pg-field textarea { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; color: #1a1a18; background: #fafaf8; transition: border-color 0.15s; }
+  .pg-field input:focus, .pg-field textarea:focus { outline: none; border-color: #3d2d5a; background: #fff; }
+  .pg-field input[readonly] { background: #f5f0fa; color: #3d2d5a; font-weight: 500; border-color: #d4c4e8; }
+  .pg-field textarea { min-height: 80px; resize: vertical; }
+  .source-section { background: #fafaf8; border: 1px solid #e8e6e0; border-radius: 8px; padding: 1rem; }
+  .source-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .sp-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr 34px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .row-label { font-size: 11px; color: #999; margin-bottom: 3px; display: block; font-weight: 500; }
+  .remove-btn { width: 34px; height: 34px; background: none; border: 1px solid #e0ddd8; border-radius: 6px; cursor: pointer; color: #bbb; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .remove-btn:hover { border-color: #e05555; color: #e05555; }
+  .add-btn { width: 100%; padding: 8px; background: none; border: 1.5px dashed #d0cec8; border-radius: 6px; cursor: pointer; color: #999; font-size: 12px; font-family: inherit; margin-top: 4px; }
+  .add-btn:hover { border-color: #3d2d5a; color: #3d2d5a; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .metric-card { background: #fafaf8; border: 1px solid #e8e6e0; border-radius: 8px; padding: 12px; }
+  .metric-card.highlight { background: #f5f0fa; border-color: #d4c4e8; }
+  .metric-label { font-size: 10px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-value { font-size: 20px; font-weight: 500; color: #1a1a18; }
+  .metric-value.good { color: #2d5a3d; }
+  .metric-value.bad { color: #c0392b; }
+  .metric-value.purple { color: #3d2d5a; }
+  .verdict-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .verdict-btn { padding: 10px 8px; border: 1px solid #e0ddd8; border-radius: 6px; background: none; cursor: pointer; font-size: 12px; font-family: inherit; color: #666; transition: all 0.15s; text-align: center; }
+  .verdict-btn.sel-continue { border-color: #2d5a3d; background: #f0f7f2; color: #2d5a3d; font-weight: 500; }
+  .verdict-btn.sel-optimize { border-color: #b7860b; background: #fef9ee; color: #b7860b; font-weight: 500; }
+  .verdict-btn.sel-cut { border-color: #c0392b; background: #fdf2f0; color: #c0392b; font-weight: 500; }
+  .generate-btn { width: 100%; padding: 14px; background: #3d2d5a; color: #f5f4f0; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer; margin-top: 1.5rem; transition: background 0.15s; }
+  .generate-btn:hover { background: #2d1f44; }
+  .output-wrap { display: none; margin-top: 1.5rem; }
+  .output-wrap.visible { display: block; }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .output-title { font-size: 14px; font-weight: 500; }
+  .copy-btn { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; color: #666; font-family: inherit; }
+  .copy-btn:hover { border-color: #3d2d5a; color: #3d2d5a; }
+  .analysis-output { background: #1a1a18; color: #e8e6e0; border-radius: 10px; padding: 1.5rem; font-size: 13px; line-height: 1.9; white-space: pre-wrap; font-family: 'SF Mono', 'Fira Code', monospace; max-height: 700px; overflow-y: auto; }
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: #bbb; border-top: 1px solid #e8e6e0; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>6-Month Event Analysis</h1><p>Built by Geri Dunn — Senior Event Marketing Manager</p></div>
+  <span class="header-badge">True ROI Tool</span>
+</header>
+<div class="container">
+
+  <div class="pg-section">
+    <p class="pg-section-title">Event identification</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Event name</label><input type="text" id="eventName" placeholder="SIR 2026 — Toronto"></div>
+      <div class="pg-field"><label>Event dates</label><input type="text" id="eventDates" placeholder="April 7–10, 2026"></div>
+      <div class="pg-field"><label>Analysis date</label><input type="text" id="analysisDate" placeholder="October 15, 2026"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Prepared by</label><input type="text" id="preparedBy" placeholder="Geri Dunn"></div>
+      <div class="pg-field"><label>Submitted to</label><input type="text" id="submittedTo" placeholder="VP Marketing, Sales Leadership"></div>
+    </div>
+  </div>
+
+  <div class="divider-label">From your post-event recap</div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Original event metrics — pull from recap</p>
+    <p class="pg-subtitle">Copy these directly from your post-event recap report</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Net new leads (at close of show)</label><input type="number" id="origLeads" placeholder="146" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Qualified leads</label><input type="number" id="origQualLeads" placeholder="89" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>All-in actual spend ($)</label><input type="number" id="origSpend" placeholder="220000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Sponsorship spend ($)</label><input type="number" id="origSponsorSpend" placeholder="30000" oninput="updateMetrics()"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Pipeline influenced at close of show ($)</label><input type="number" id="origPipeline" placeholder="850000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Meetings held at show</label><input type="number" id="origMeetings" placeholder="21" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Whisper suite sessions</label><input type="number" id="origSuite" placeholder="8" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Recap recommendation</label><input type="text" id="origVerdict" placeholder="Continue"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Sponsorship performance — original breakdown</p>
+    <p class="pg-subtitle">Re-enter each sponsorship from your recap with original cost and leads</p>
+    <div id="sponsorRows"></div>
+    <button class="add-btn" onclick="addSponsorRow()">+ Add sponsorship</button>
+  </div>
+
+  <div class="divider-label purple">6-Month update — where things stand now</div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Pipeline & conversion — 6 months out</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Leads converted to opportunities</label><input type="number" id="leadsToOpps" placeholder="34" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Opportunities closed won</label><input type="number" id="oppsWon" placeholder="12" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Opportunities closed lost</label><input type="number" id="oppsLost" placeholder="8" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Opportunities still active</label><input type="number" id="oppsActive" placeholder="14" oninput="updateMetrics()"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Actual closed revenue ($)</label><input type="number" id="closedRevenue" placeholder="485000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Active pipeline value ($)</label><input type="number" id="activePipeline" placeholder="320000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Lost deal value ($)</label><input type="number" id="lostValue" placeholder="95000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Total pipeline influenced now ($)</label><input type="number" id="totalPipelineNow" placeholder="900000" oninput="updateMetrics()"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Post-event engagement — 6 months out</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Follow-up meetings held post-show</label><input type="number" id="followupMeetings" placeholder="18" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Demos / evaluations booked</label><input type="number" id="demos" placeholder="9"></div>
+      <div class="pg-field"><label>Contacts re-engaged (email, call)</label><input type="number" id="reengaged" placeholder="67"></div>
+      <div class="pg-field"><label>KOL / advisory commitments</label><input type="number" id="kol" placeholder="3"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Sponsorship conversion — 6 months out</p>
+    <p class="pg-subtitle">Which sponsorship activations actually converted to pipeline or revenue?</p>
+    <div id="sponsorConvRows"></div>
+    <button class="add-btn" onclick="addSponsorConvRow()">+ Add sponsorship conversion data</button>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Live analysis preview</p>
+    <p class="pg-subtitle">True ROI based on actual closed revenue — not pipeline estimates</p>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-label">Lead → opp rate</div><div class="metric-value" id="m-l2o">—</div></div>
+      <div class="metric-card"><div class="metric-label">Opp → close rate</div><div class="metric-value" id="m-o2c">—</div></div>
+      <div class="metric-card highlight"><div class="metric-label">True cost per closed deal</div><div class="metric-value purple" id="m-cpd">—</div></div>
+      <div class="metric-card highlight"><div class="metric-label">True revenue ROI</div><div class="metric-value purple" id="m-rroi">—</div></div>
+      <div class="metric-card"><div class="metric-label">Closed revenue</div><div class="metric-value good" id="m-rev">—</div></div>
+      <div class="metric-card"><div class="metric-label">Pipeline still active</div><div class="metric-value" id="m-active">—</div></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">What the data tells you</p>
+    <div class="pg-field"><label>Which program elements drove the most conversions?</label><textarea id="whatWorked" placeholder="Whisper suite meetings had the highest lead-to-opportunity conversion rate — 6 of 8 became active opportunities. Lunch symposium generated volume but lower conversion quality..."></textarea></div>
+    <div class="pg-field" style="margin-top:10px"><label>What you'd do differently based on 6-month data</label><textarea id="whatChanged" placeholder="Would reallocate lanyard sponsorship budget ($8K, 0 trackable leads) to a second lunch symposium session which yielded highest CPL efficiency..."></textarea></div>
+    <div class="pg-field" style="margin-top:10px"><label>Surprises — deals that converted you didn't expect / contacts that went cold</label><textarea id="surprises" placeholder="Three booth walk-up contacts (not whisper suite) converted to closed deals within 90 days — shorter sales cycle than expected for that segment..."></textarea></div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Final recommendation for next year</p>
+    <p class="pg-subtitle">Based on 6-month true ROI data — not just post-show pipeline estimates</p>
+    <div class="verdict-row">
+      <button class="verdict-btn" id="v-continue" onclick="setVerdict('continue')">✓ Continue<br><span style="font-size:11px;font-weight:400">True ROI justifies investment</span></button>
+      <button class="verdict-btn" id="v-optimize" onclick="setVerdict('optimize')">↗ Optimize<br><span style="font-size:11px;font-weight:400">Adjust mix based on conversion data</span></button>
+      <button class="verdict-btn" id="v-cut" onclick="setVerdict('cut')">✕ Cut<br><span style="font-size:11px;font-weight:400">Data doesn't support continued spend</span></button>
+    </div>
+    <div class="pg-field" style="margin-top:12px"><label>Final rationale — grounded in 6-month data</label><textarea id="finalRationale" placeholder="At $485K closed revenue against $220K all-in spend, SIR delivers a 2.2x true revenue ROI. Whisper suite and lunch symposium are the high-conversion activations — recommend increasing both while eliminating low-trackability sponsorships..."></textarea></div>
+  </div>
+
+  <button class="generate-btn" onclick="generateAnalysis()">Generate 6-month analysis →</button>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-header"><span class="output-title">6-Month event analysis</span><button class="copy-btn" onclick="copyAnalysis()">Copy analysis</button></div>
+    <div class="analysis-output" id="analysisOutput"></div>
+  </div>
+
+</div>
+<footer>6-Month Event Analysis · Built by Geri Dunn · Senior Event Marketing Manager</footer>
+
+<script>
+let verdict = '';
+
+function addSponsorRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'sp-row';
+  row.innerHTML = `
+    <div><label class="row-label">Sponsorship name</label><input type="text" placeholder="VTE Lunch Symposium" data-spname data-id="${id}"></div>
+    <div><label class="row-label">Original cost ($)</label><input type="number" placeholder="15000" data-spcost data-id="${id}" oninput="updateMetrics()"></div>
+    <div><label class="row-label">Leads at close of show</label><input type="number" placeholder="74" data-spleads data-id="${id}"></div>
+    <div><label class="row-label">Notes</label><input type="text" placeholder="Lunch symposium" data-spnotes data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.sp-row').remove();updateMetrics()">×</button>
+  `;
+  document.getElementById('sponsorRows').appendChild(row);
+}
+
+function addSponsorConvRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'sp-row';
+  row.innerHTML = `
+    <div><label class="row-label">Sponsorship name</label><input type="text" placeholder="VTE Lunch Symposium" data-scname data-id="${id}"></div>
+    <div><label class="row-label">Opps generated</label><input type="number" placeholder="12" data-scopps data-id="${id}"></div>
+    <div><label class="row-label">Revenue closed ($)</label><input type="number" placeholder="180000" data-screv data-id="${id}" oninput="updateMetrics()"></div>
+    <div><label class="row-label">Assessment</label><input type="text" placeholder="High conversion, repeat" data-scnotes data-id="${id}"></div>
+    <button class="remove-btn" onclick="this.closest('.sp-row').remove()">×</button>
+  `;
+  document.getElementById('sponsorConvRows').appendChild(row);
+}
+
+function setVerdict(v) {
+  verdict = v;
+  ['continue','optimize','cut'].forEach(id => {
+    document.getElementById('v-'+id).className = 'verdict-btn'+(id===v?' sel-'+id:'');
+  });
+}
+
+function getVal(id) { return (document.getElementById(id)||{}).value||''; }
+function getNum(id) { return parseFloat(getVal(id))||0; }
+function fmt$(n) { return n ? '$'+Number(n).toLocaleString() : '—'; }
+function fmtPct(n) { return isNaN(n)||!isFinite(n) ? '—' : Math.round(n)+'%'; }
+
+function updateMetrics() {
+  const origLeads = getNum('origLeads');
+  const origSpend = getNum('origSpend');
+  const leadsToOpps = getNum('leadsToOpps');
+  const oppsWon = getNum('oppsWon');
+  const closedRevenue = getNum('closedRevenue');
+  const activePipeline = getNum('activePipeline');
+
+  const l2o = origLeads ? leadsToOpps/origLeads*100 : null;
+  const o2c = leadsToOpps ? oppsWon/leadsToOpps*100 : null;
+  const cpd = (origSpend && oppsWon) ? Math.round(origSpend/oppsWon) : null;
+  const rroi = (origSpend && closedRevenue) ? Math.round(closedRevenue/origSpend*100) : null;
+
+  const l2oEl = document.getElementById('m-l2o');
+  l2oEl.textContent = l2o!==null ? Math.round(l2o)+'%' : '—';
+  l2oEl.className = 'metric-value'+(l2o>=20?' good':l2o!==null?' bad':'');
+
+  const o2cEl = document.getElementById('m-o2c');
+  o2cEl.textContent = o2c!==null ? Math.round(o2c)+'%' : '—';
+  o2cEl.className = 'metric-value'+(o2c>=30?' good':o2c!==null?' bad':'');
+
+  document.getElementById('m-cpd').textContent = cpd ? '$'+cpd.toLocaleString() : '—';
+
+  const rroiEl = document.getElementById('m-rroi');
+  rroiEl.textContent = rroi ? rroi+'%' : '—';
+  rroiEl.className = 'metric-value purple';
+
+  document.getElementById('m-rev').textContent = closedRevenue ? '$'+closedRevenue.toLocaleString() : '—';
+  document.getElementById('m-active').textContent = activePipeline ? '$'+activePipeline.toLocaleString() : '—';
+}
+
+function generateAnalysis() {
+  const name = getVal('eventName')||'Event';
+  const origLeads = getNum('origLeads');
+  const origQualLeads = getNum('origQualLeads');
+  const origSpend = getNum('origSpend');
+  const origSponsorSpend = getNum('origSponsorSpend');
+  const origPipeline = getNum('origPipeline');
+  const origMeetings = getNum('origMeetings');
+  const origSuite = getNum('origSuite');
+  const leadsToOpps = getNum('leadsToOpps');
+  const oppsWon = getNum('oppsWon');
+  const oppsLost = getNum('oppsLost');
+  const oppsActive = getNum('oppsActive');
+  const closedRevenue = getNum('closedRevenue');
+  const activePipeline = getNum('activePipeline');
+  const lostValue = getNum('lostValue');
+  const totalPipelineNow = getNum('totalPipelineNow');
+  const followupMeetings = getNum('followupMeetings');
+  const demos = getNum('demos');
+  const reengaged = getNum('reengaged');
+  const kol = getNum('kol');
+
+  const l2o = origLeads ? Math.round(leadsToOpps/origLeads*100) : null;
+  const o2c = leadsToOpps ? Math.round(oppsWon/leadsToOpps*100) : null;
+  const cpd = (origSpend && oppsWon) ? Math.round(origSpend/oppsWon) : null;
+  const rroi = (origSpend && closedRevenue) ? Math.round(closedRevenue/origSpend*100) : null;
+  const cpl = (origSpend && origLeads) ? Math.round(origSpend/origLeads) : null;
+
+  let sponsorOrigSection = '';
+  document.querySelectorAll('[data-spname]').forEach(el => {
+    const id = el.dataset.id; const n = el.value; if (!n) return;
+    const cost = (document.querySelector(`[data-spcost][data-id="${id}"]`)||{}).value||'';
+    const leads = (document.querySelector(`[data-spleads][data-id="${id}"]`)||{}).value||'';
+    const notes = (document.querySelector(`[data-spnotes][data-id="${id}"]`)||{}).value||'';
+    const cplSp = (cost && leads) ? ' | CPL: $'+Math.round(parseFloat(cost)/parseFloat(leads)).toLocaleString() : '';
+    sponsorOrigSection += `  • ${n} | Cost: ${cost?'$'+parseFloat(cost).toLocaleString():'—'} | Show leads: ${leads||'not trackable'}${cplSp}${notes?' | '+notes:''}\n`;
+  });
+
+  let sponsorConvSection = '';
+  document.querySelectorAll('[data-scname]').forEach(el => {
+    const id = el.dataset.id; const n = el.value; if (!n) return;
+    const opps = (document.querySelector(`[data-scopps][data-id="${id}"]`)||{}).value||'';
+    const rev = (document.querySelector(`[data-screv][data-id="${id}"]`)||{}).value||'';
+    const notes = (document.querySelector(`[data-scnotes][data-id="${id}"]`)||{}).value||'';
+    sponsorConvSection += `  • ${n} | Opps: ${opps||'—'} | Closed revenue: ${rev?'$'+parseFloat(rev).toLocaleString():'—'}${notes?' | '+notes:''}\n`;
+  });
+
+  const verdictLabels = { continue:'CONTINUE — true ROI justifies investment', optimize:'OPTIMIZE — adjust activation mix based on conversion data', cut:'CUT — data does not support continued spend' };
+
+  const analysis = `6-MONTH EVENT ANALYSIS: ${name.toUpperCase()}
+${'='.repeat(60)}
+Event dates:    ${getVal('eventDates')||'—'}
+Analysis date:  ${getVal('analysisDate')||'—'}
+Prepared by:    ${getVal('preparedBy')||'—'}
+Submitted to:   ${getVal('submittedTo')||'—'}
+Original recap recommendation: ${getVal('origVerdict')||'—'}
+
+${'─'.repeat(60)}
+ORIGINAL EVENT METRICS — AT CLOSE OF SHOW
+${'─'.repeat(60)}
+  Net new leads:             ${origLeads||'—'}
+  Qualified leads:           ${origQualLeads||'—'}
+  All-in spend:              ${fmt$(origSpend)}
+  Sponsorship spend:         ${fmt$(origSponsorSpend)}
+  Cost per lead (at show):   ${cpl?'$'+cpl.toLocaleString():'—'}
+  Pipeline influenced:       ${fmt$(origPipeline)}
+  Meetings held at show:     ${origMeetings||'—'}
+  Whisper suite sessions:    ${origSuite||'—'}
+
+${'─'.repeat(60)}
+SPONSORSHIP PERFORMANCE — ORIGINAL BREAKDOWN
+${'─'.repeat(60)}
+${sponsorOrigSection||'  (None entered)'}
+${'─'.repeat(60)}
+6-MONTH PIPELINE & CONVERSION
+${'─'.repeat(60)}
+  Leads → opportunities:     ${leadsToOpps||'—'} of ${origLeads||'—'} leads (${l2o!==null?l2o+'%':'—'} conversion)
+  Opportunities won:         ${oppsWon||'—'}
+  Opportunities lost:        ${oppsLost||'—'}
+  Opportunities still active: ${oppsActive||'—'}
+  Opp → close rate:          ${o2c!==null?o2c+'%':'—'}
+  Closed revenue:            ${fmt$(closedRevenue)}
+  Active pipeline value:     ${fmt$(activePipeline)}
+  Lost deal value:           ${fmt$(lostValue)}
+  Total pipeline influenced: ${fmt$(totalPipelineNow)}
+
+${'─'.repeat(60)}
+POST-SHOW ENGAGEMENT — 6 MONTHS OUT
+${'─'.repeat(60)}
+  Follow-up meetings held:   ${followupMeetings||'—'}
+  Demos / evaluations:       ${demos||'—'}
+  Contacts re-engaged:       ${reengaged||'—'}
+  KOL / advisory commits:    ${kol||'—'}
+
+${'─'.repeat(60)}
+SPONSORSHIP CONVERSION — 6-MONTH RESULTS
+${'─'.repeat(60)}
+${sponsorConvSection||'  (None entered)'}
+${'─'.repeat(60)}
+TRUE ROI — THE NUMBERS THAT MATTER
+${'─'.repeat(60)}
+  All-in spend:              ${fmt$(origSpend)}
+  Closed revenue:            ${fmt$(closedRevenue)}
+  True revenue ROI:          ${rroi!==null?rroi+'% ('+Math.round(rroi/100*10)/10+'x return)':'—'}
+  True cost per closed deal: ${cpd?'$'+cpd.toLocaleString():'—'}
+  Pipeline still at work:    ${fmt$(activePipeline)}
+  Total value created:       ${fmt$(closedRevenue+activePipeline)}
+
+${'─'.repeat(60)}
+WHAT THE DATA TELLS US
+${'─'.repeat(60)}
+Which program elements drove the most conversions:
+${getVal('whatWorked')||'  (Not provided)'}
+
+What we would do differently:
+${getVal('whatChanged')||'  (Not provided)'}
+
+Surprises:
+${getVal('surprises')||'  (Not provided)'}
+
+${'─'.repeat(60)}
+FINAL RECOMMENDATION: ${verdict?verdictLabels[verdict]:'(None selected)'}
+${'─'.repeat(60)}
+${getVal('finalRationale')||'  (No rationale provided)'}
+
+${'='.repeat(60)}
+Prepared by ${getVal('preparedBy')||'Event Marketing'} | ${getVal('analysisDate')||''}
+Note: This analysis reflects 6-month pipeline data. Some opportunities may still convert.
+${'='.repeat(60)}
+`.replace(/\n{3,}/g,'\n\n').trim();
+
+  document.getElementById('analysisOutput').textContent = analysis;
+  const wrap = document.getElementById('outputWrap');
+  wrap.classList.add('visible');
+  wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function copyAnalysis() {
+  navigator.clipboard.writeText(document.getElementById('analysisOutput').textContent).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent='Copied ✓';
+    setTimeout(()=>{ btn.textContent='Copy analysis'; },2000);
+  });
+}
+
+addSponsorRow();
+addSponsorConvRow();
+</script>
+</body>
+</html>

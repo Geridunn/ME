@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post-Event Recap Generator — Geri Dunn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a18; line-height: 1.6; }
+  header { background: #1a1a18; color: #f5f4f0; padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; font-weight: 500; }
+  header p { font-size: 13px; color: #888; margin-top: 4px; }
+  .header-badge { background: #2d5a3d; color: #a8d5b5; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .pg-section { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .pg-section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .pg-section-title::after { content: ''; flex: 1; height: 1px; background: #e8e6e0; }
+  .pg-subtitle { font-size: 12px; color: #999; margin: -6px 0 14px; }
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .pg-field { display: flex; flex-direction: column; gap: 5px; }
+  .pg-field label { font-size: 12px; color: #666; font-weight: 500; }
+  .pg-field input, .pg-field textarea { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; color: #1a1a18; background: #fafaf8; transition: border-color 0.15s; }
+  .pg-field input:focus, .pg-field textarea:focus { outline: none; border-color: #2d5a3d; background: #fff; }
+  .pg-field input[readonly] { background: #f0f7f2; color: #2d5a3d; font-weight: 500; border-color: #c8e6d0; }
+  .pg-field textarea { min-height: 80px; resize: vertical; }
+  .sponsor-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr 34px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .row-label { font-size: 11px; color: #999; margin-bottom: 3px; display: block; font-weight: 500; }
+  .remove-btn { width: 34px; height: 34px; background: none; border: 1px solid #e0ddd8; border-radius: 6px; cursor: pointer; color: #bbb; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: border-color 0.15s, color 0.15s; }
+  .remove-btn:hover { border-color: #e05555; color: #e05555; }
+  .add-btn { width: 100%; padding: 8px; background: none; border: 1.5px dashed #d0cec8; border-radius: 6px; cursor: pointer; color: #999; font-size: 12px; font-family: inherit; margin-top: 4px; transition: border-color 0.15s, color 0.15s; }
+  .add-btn:hover { border-color: #2d5a3d; color: #2d5a3d; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .metric-card { background: #fafaf8; border: 1px solid #e8e6e0; border-radius: 8px; padding: 12px; }
+  .metric-label { font-size: 10px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-value { font-size: 20px; font-weight: 500; color: #1a1a18; }
+  .metric-value.good { color: #2d5a3d; }
+  .metric-value.bad { color: #c0392b; }
+  .verdict-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .verdict-btn { padding: 10px 8px; border: 1px solid #e0ddd8; border-radius: 6px; background: none; cursor: pointer; font-size: 12px; font-family: inherit; color: #666; transition: all 0.15s; text-align: center; }
+  .verdict-btn:hover { border-color: #aaa; }
+  .verdict-btn.sel-continue { border-color: #2d5a3d; background: #f0f7f2; color: #2d5a3d; font-weight: 500; }
+  .verdict-btn.sel-optimize { border-color: #b7860b; background: #fef9ee; color: #b7860b; font-weight: 500; }
+  .verdict-btn.sel-cut { border-color: #c0392b; background: #fdf2f0; color: #c0392b; font-weight: 500; }
+  .generate-btn { width: 100%; padding: 14px; background: #1a1a18; color: #f5f4f0; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer; margin-top: 1.5rem; transition: background 0.15s; }
+  .generate-btn:hover { background: #2d5a3d; }
+  .output-wrap { display: none; margin-top: 1.5rem; }
+  .output-wrap.visible { display: block; }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .output-title { font-size: 14px; font-weight: 500; }
+  .copy-btn { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; color: #666; font-family: inherit; transition: border-color 0.15s, color 0.15s; }
+  .copy-btn:hover { border-color: #2d5a3d; color: #2d5a3d; }
+  .recap-output { background: #1a1a18; color: #e8e6e0; border-radius: 10px; padding: 1.5rem; font-size: 13px; line-height: 1.9; white-space: pre-wrap; font-family: 'SF Mono', 'Fira Code', monospace; max-height: 640px; overflow-y: auto; }
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: #bbb; border-top: 1px solid #e8e6e0; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Post-Event Recap Generator</h1><p>Built by Geri Dunn — Senior Event Marketing Manager</p></div>
+  <span class="header-badge">AI Workflow Tool</span>
+</header>
+<div class="container">
+
+  <div class="pg-section">
+    <p class="pg-section-title">Event overview</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Event name</label><input type="text" id="eventName" placeholder="SIR 2026 — Toronto"></div>
+      <div class="pg-field"><label>Dates</label><input type="text" id="eventDates" placeholder="April 7–10, 2026"></div>
+      <div class="pg-field"><label>Location</label><input type="text" id="eventLocation" placeholder="Metro Toronto Convention Centre"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Prepared by</label><input type="text" id="preparedBy" placeholder="Geri Dunn"></div>
+      <div class="pg-field"><label>Report date</label><input type="text" id="reportDate" placeholder="April 15, 2026"></div>
+      <div class="pg-field"><label>Submitted to</label><input type="text" id="submittedTo" placeholder="VP Marketing, Sales Leadership"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Lead performance</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Total leads captured</label><input type="number" id="totalLeads" placeholder="146" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Net new leads</label><input type="number" id="newLeads" placeholder="146" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Prior year leads (for YoY)</label><input type="number" id="priorLeads" placeholder="123" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Qualified leads</label><input type="number" id="qualLeads" placeholder="89" oninput="updateMetrics()"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Meetings & engagement</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Meetings booked</label><input type="number" id="mtgBooked" placeholder="24" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Meetings held</label><input type="number" id="mtgHeld" placeholder="21" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Whisper suite sessions</label><input type="number" id="suiteSessions" placeholder="8"></div>
+      <div class="pg-field"><label>Booth sessions / demos</label><input type="number" id="boothSessions" placeholder="3"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Dinners hosted</label><input type="number" id="dinners" placeholder="5"></div>
+      <div class="pg-field"><label>Dinner attendees</label><input type="number" id="dinnerAttendees" placeholder="42"></div>
+      <div class="pg-field"><label>Luncheons / symposia</label><input type="number" id="luncheons" placeholder="1"></div>
+      <div class="pg-field"><label>Luncheon attendees</label><input type="number" id="lunchAttendees" placeholder="74"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Sponsorships — cost & leads</p>
+    <p class="pg-subtitle">Add each sponsorship with cost and any trackable leads generated. Total rolls into your all-in spend automatically.</p>
+    <div id="sponsorRows"></div>
+    <button class="add-btn" onclick="addSponsorRow()">+ Add sponsorship</button>
+    <div class="pg-grid" style="margin-top:14px">
+      <div class="pg-field"><label>Total sponsorship cost (auto-calculated)</label><input type="text" id="sponsorTotal" readonly placeholder="$0"></div>
+      <div class="pg-field"><label>Total sponsorship leads (auto-calculated)</label><input type="text" id="sponsorLeads" readonly placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Budget & ROI</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>Total budget ($)</label><input type="number" id="budget" placeholder="250000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Non-sponsorship actual spend ($)</label><input type="number" id="actualBase" placeholder="190000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>All-in actual spend (auto-calculated)</label><input type="text" id="actualTotal" readonly placeholder="$0"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Pipeline influenced ($)</label><input type="number" id="pipeline" placeholder="850000" oninput="updateMetrics()"></div>
+      <div class="pg-field"><label>Closed revenue attributed ($)</label><input type="number" id="closed" placeholder="0" oninput="updateMetrics()"></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Live metrics preview</p>
+    <p class="pg-subtitle">Updates automatically as you fill in numbers above</p>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-label">Net new leads</div><div class="metric-value" id="m-leads">—</div></div>
+      <div class="metric-card"><div class="metric-label">YoY lead growth</div><div class="metric-value" id="m-yoy">—</div></div>
+      <div class="metric-card"><div class="metric-label">All-in cost per lead</div><div class="metric-value" id="m-cpl">—</div></div>
+      <div class="metric-card"><div class="metric-label">Under / over budget</div><div class="metric-value" id="m-budget">—</div></div>
+      <div class="metric-card"><div class="metric-label">Meeting show rate</div><div class="metric-value" id="m-showrate">—</div></div>
+      <div class="metric-card"><div class="metric-label">Pipeline ROI</div><div class="metric-value" id="m-roi">—</div></div>
+    </div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Program narrative</p>
+    <div class="pg-field"><label>What went well</label><textarea id="wentWell" placeholder="Lead quality improved significantly — every contact was net new..."></textarea></div>
+    <div class="pg-field" style="margin-top:10px"><label>What to improve</label><textarea id="improve" placeholder="Badge scanner sync delay on Day 1..."></textarea></div>
+    <div class="pg-field" style="margin-top:10px"><label>Key wins / highlights</label><textarea id="highlights" placeholder="CEO recognized event as best in company history..."></textarea></div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Next steps & follow-up</p>
+    <div class="pg-grid">
+      <div class="pg-field"><label>CRM handoff status</label><input type="text" id="crmStatus" placeholder="All 146 leads uploaded to Salesforce"></div>
+      <div class="pg-field"><label>Follow-up owner</label><input type="text" id="followupOwner" placeholder="Sales team — regional reps by territory"></div>
+    </div>
+    <div class="pg-grid" style="margin-top:10px">
+      <div class="pg-field"><label>Follow-up deadline</label><input type="text" id="followupDeadline" placeholder="Within 5 business days of event close"></div>
+      <div class="pg-field"><label>Sunshine Act submissions due</label><input type="text" id="sunshineDeadline" placeholder="May 10, 2026"></div>
+    </div>
+    <div class="pg-field" style="margin-top:10px"><label>Additional next steps</label><textarea id="nextSteps" placeholder="Schedule post-event debrief with sales leadership by 4/20&#10;Submit vendor invoices to AP by 4/25"></textarea></div>
+  </div>
+
+  <div class="pg-section">
+    <p class="pg-section-title">Recommendation</p>
+    <p class="pg-subtitle">Based on performance data, what's the call on this event next year?</p>
+    <div class="verdict-row">
+      <button class="verdict-btn" id="v-continue" onclick="setVerdict('continue')">✓ Continue<br><span style="font-size:11px;font-weight:400">Strong ROI — repeat investment</span></button>
+      <button class="verdict-btn" id="v-optimize" onclick="setVerdict('optimize')">↗ Optimize<br><span style="font-size:11px;font-weight:400">Attend but adjust strategy</span></button>
+      <button class="verdict-btn" id="v-cut" onclick="setVerdict('cut')">✕ Cut<br><span style="font-size:11px;font-weight:400">Reallocate budget elsewhere</span></button>
+    </div>
+    <div class="pg-field" style="margin-top:12px"><label>Recommendation rationale</label><textarea id="verdictReason" placeholder="SIR continues to be our highest-yield event by cost per qualified lead..."></textarea></div>
+  </div>
+
+  <button class="generate-btn" onclick="generateRecap()">Generate recap report →</button>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-header"><span class="output-title">Post-event recap</span><button class="copy-btn" onclick="copyRecap()">Copy recap</button></div>
+    <div class="recap-output" id="recapOutput"></div>
+  </div>
+
+</div>
+<footer>Post-Event Recap Generator · Built by Geri Dunn · Senior Event Marketing Manager</footer>
+
+<script>
+let verdict = '';
+
+function addSponsorRow() {
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'sponsor-row';
+  row.innerHTML = `
+    <div><label class="row-label">Sponsorship name</label><input type="text" placeholder="VTE Lunch Symposium" data-spname data-id="${id}"></div>
+    <div><label class="row-label">Cost ($)</label><input type="number" placeholder="15000" data-spcost data-id="${id}" oninput="updateSponsorTotals()"></div>
+    <div><label class="row-label">Leads generated (if trackable)</label><input type="number" placeholder="74" data-spleads data-id="${id}" oninput="updateSponsorTotals()"></div>
+    <button class="remove-btn" onclick="this.closest('.sponsor-row').remove();updateSponsorTotals()">×</button>
+  `;
+  document.getElementById('sponsorRows').appendChild(row);
+}
+
+function updateSponsorTotals() {
+  let totalCost = 0, totalLeads = 0;
+  document.querySelectorAll('[data-spcost]').forEach(el => { totalCost += parseFloat(el.value)||0; });
+  document.querySelectorAll('[data-spleads]').forEach(el => { totalLeads += parseFloat(el.value)||0; });
+  document.getElementById('sponsorTotal').value = '$'+totalCost.toLocaleString();
+  document.getElementById('sponsorLeads').value = totalLeads||'0';
+  updateMetrics();
+}
+
+function setVerdict(v) {
+  verdict = v;
+  ['continue','optimize','cut'].forEach(id => {
+    document.getElementById('v-'+id).className = 'verdict-btn'+(id===v?' sel-'+id:'');
+  });
+}
+
+function getVal(id) { return (document.getElementById(id)||{}).value||''; }
+function getNum(id) { return parseFloat(getVal(id))||0; }
+function fmt$(n) { return n ? '$'+Number(n).toLocaleString() : '—'; }
+
+function getSponsorCostTotal() {
+  let t = 0;
+  document.querySelectorAll('[data-spcost]').forEach(el => { t += parseFloat(el.value)||0; });
+  return t;
+}
+
+function updateMetrics() {
+  const newLeads = getNum('newLeads');
+  const priorLeads = getNum('priorLeads');
+  const actualBase = getNum('actualBase');
+  const sponsorCost = getSponsorCostTotal();
+  const actual = actualBase + sponsorCost;
+  const budget = getNum('budget');
+  const pipeline = getNum('pipeline');
+  const mtgBooked = getNum('mtgBooked');
+  const mtgHeld = getNum('mtgHeld');
+
+  document.getElementById('actualTotal').value = '$'+actual.toLocaleString();
+
+  document.getElementById('m-leads').textContent = newLeads||'—';
+
+  const yoyEl = document.getElementById('m-yoy');
+  if (newLeads && priorLeads) {
+    const yoy = Math.round((newLeads-priorLeads)/priorLeads*100);
+    yoyEl.textContent = (yoy>=0?'+':'')+yoy+'%';
+    yoyEl.className = 'metric-value '+(yoy>=0?'good':'bad');
+  } else { yoyEl.textContent='—'; yoyEl.className='metric-value'; }
+
+  document.getElementById('m-cpl').textContent = (actual&&newLeads) ? '$'+Math.round(actual/newLeads).toLocaleString() : '—';
+
+  const budgetEl = document.getElementById('m-budget');
+  if (budget) {
+    const diff = budget - actual;
+    budgetEl.textContent = diff>=0 ? '$'+Math.round(diff).toLocaleString()+' under' : '$'+Math.round(Math.abs(diff)).toLocaleString()+' over';
+    budgetEl.className = 'metric-value '+(diff>=0?'good':'bad');
+  } else { budgetEl.textContent='—'; budgetEl.className='metric-value'; }
+
+  document.getElementById('m-showrate').textContent = mtgBooked ? Math.round(mtgHeld/mtgBooked*100)+'%' : '—';
+
+  const roiEl = document.getElementById('m-roi');
+  if (pipeline && actual) { roiEl.textContent = Math.round(pipeline/actual*100)+'%'; roiEl.className='metric-value good'; }
+  else { roiEl.textContent='—'; roiEl.className='metric-value'; }
+}
+
+function generateRecap() {
+  const name = getVal('eventName')||'Event';
+  const newLeads = getNum('newLeads');
+  const totalLeads = getNum('totalLeads');
+  const priorLeads = getNum('priorLeads');
+  const qualLeads = getNum('qualLeads');
+  const mtgBooked = getNum('mtgBooked');
+  const mtgHeld = getNum('mtgHeld');
+  const budget = getNum('budget');
+  const actualBase = getNum('actualBase');
+  const sponsorCost = getSponsorCostTotal();
+  const actual = actualBase + sponsorCost;
+  const pipeline = getNum('pipeline');
+  const closed = getNum('closed');
+  const yoy = priorLeads ? Math.round((newLeads-priorLeads)/priorLeads*100) : null;
+  const cpl = (actual&&newLeads) ? Math.round(actual/newLeads) : null;
+  const budgetDiff = budget - actual;
+  const showRate = mtgBooked ? Math.round(mtgHeld/mtgBooked*100) : null;
+  const roi = (pipeline&&actual) ? Math.round(pipeline/actual*100) : null;
+
+  let sponsorSection = '';
+  const spNames = document.querySelectorAll('[data-spname]');
+  spNames.forEach(el => {
+    const id = el.dataset.id;
+    const n = el.value; if (!n) return;
+    const cost = (document.querySelector(`[data-spcost][data-id="${id}"]`)||{}).value||'';
+    const leads = (document.querySelector(`[data-spleads][data-id="${id}"]`)||{}).value||'';
+    const cplSp = (cost && leads) ? ' | CPL: $'+Math.round(parseFloat(cost)/parseFloat(leads)).toLocaleString() : '';
+    sponsorSection += `  • ${n} | Cost: ${cost?'$'+parseFloat(cost).toLocaleString():'—'} | Leads: ${leads||'not trackable'}${cplSp}\n`;
+  });
+
+  const verdictLabels = { continue:'CONTINUE — maintain and expand investment', optimize:'OPTIMIZE — attend with adjusted strategy', cut:'CUT — reallocate budget to higher-performing events' };
+
+  const recap = `POST-EVENT RECAP: ${name.toUpperCase()}
+${'='.repeat(60)}
+${getVal('eventDates')?'Dates:    '+getVal('eventDates'):''}
+${getVal('eventLocation')?'Location: '+getVal('eventLocation'):''}
+Prepared by:  ${getVal('preparedBy')||'—'}
+Report date:  ${getVal('reportDate')||'—'}
+Submitted to: ${getVal('submittedTo')||'—'}
+
+${'─'.repeat(60)}
+PERFORMANCE AT A GLANCE
+${'─'.repeat(60)}
+  Net new leads:           ${newLeads||'—'}
+  Total leads captured:    ${totalLeads||'—'}
+  Qualified leads:         ${qualLeads||'—'}
+  YoY lead growth:         ${yoy!==null?(yoy>=0?'+':'')+yoy+'%':'—'}
+  All-in cost per lead:    ${cpl?'$'+cpl.toLocaleString():'—'}
+  Budget:                  ${fmt$(budget)}
+  Non-sponsorship spend:   ${fmt$(actualBase)}
+  Sponsorship spend:       ${fmt$(sponsorCost)}
+  All-in actual spend:     ${fmt$(actual)}
+  Under / over budget:     ${budget?(budgetDiff>=0?'$'+Math.round(budgetDiff).toLocaleString()+' UNDER':'$'+Math.round(Math.abs(budgetDiff)).toLocaleString()+' OVER'):'—'}
+  Pipeline influenced:     ${fmt$(pipeline)}
+  Pipeline ROI:            ${roi?roi+'%':'—'}
+  Closed revenue:          ${fmt$(closed)||'—'}
+
+${'─'.repeat(60)}
+SPONSORSHIP BREAKDOWN
+${'─'.repeat(60)}
+${sponsorSection||'  (None added)'}  Total sponsorship cost: ${fmt$(sponsorCost)}
+
+${'─'.repeat(60)}
+MEETINGS & ENGAGEMENT
+${'─'.repeat(60)}
+  Meetings booked:         ${mtgBooked||'—'}
+  Meetings held:           ${getNum('mtgHeld')||'—'}
+  Meeting show rate:       ${showRate!==null?showRate+'%':'—'}
+  Whisper suite sessions:  ${getNum('suiteSessions')||'—'}
+  Booth sessions / demos:  ${getNum('boothSessions')||'—'}
+  Dinners hosted:          ${getNum('dinners')||'—'} (${getNum('dinnerAttendees')||'—'} attendees)
+  Luncheons / symposia:    ${getNum('luncheons')||'—'} (${getNum('lunchAttendees')||'—'} attendees)
+
+${'─'.repeat(60)}
+WHAT WENT WELL
+${'─'.repeat(60)}
+${getVal('wentWell')||'  (Not provided)'}
+
+${'─'.repeat(60)}
+WHAT TO IMPROVE
+${'─'.repeat(60)}
+${getVal('improve')||'  (Not provided)'}
+
+${'─'.repeat(60)}
+KEY WINS & HIGHLIGHTS
+${'─'.repeat(60)}
+${getVal('highlights')||'  (Not provided)'}
+
+${'─'.repeat(60)}
+NEXT STEPS & FOLLOW-UP
+${'─'.repeat(60)}
+  CRM handoff:       ${getVal('crmStatus')||'—'}
+  Follow-up owner:   ${getVal('followupOwner')||'—'}
+  Follow-up due:     ${getVal('followupDeadline')||'—'}
+  Sunshine Act due:  ${getVal('sunshineDeadline')||'—'}
+${getVal('nextSteps')?'\nAdditional next steps:\n'+getVal('nextSteps').split('\n').map(l=>'  • '+l).join('\n'):''}
+
+${'─'.repeat(60)}
+RECOMMENDATION: ${verdict?verdictLabels[verdict]:'(None selected)'}
+${'─'.repeat(60)}
+${getVal('verdictReason')||'  (No rationale provided)'}
+
+${'='.repeat(60)}
+Prepared by ${getVal('preparedBy')||'Event Marketing'} | ${getVal('reportDate')||''}
+`.replace(/\n{3,}/g,'\n\n').trim();
+
+  document.getElementById('recapOutput').textContent = recap;
+  const wrap = document.getElementById('outputWrap');
+  wrap.classList.add('visible');
+  wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function copyRecap() {
+  navigator.clipboard.writeText(document.getElementById('recapOutput').textContent).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent='Copied ✓';
+    setTimeout(()=>{ btn.textContent='Copy recap'; },2000);
+  });
+}
+
+addSponsorRow();
+</script>
+</body>
+</html>
